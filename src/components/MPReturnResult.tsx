@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { trackSampleRequestCompleted } from "@/lib/analytics";
 
 type VerifiedPayment = {
   ok?: boolean;
@@ -89,7 +90,20 @@ export default function MPReturnResult() {
     );
   };
 
+  // Solo contamos como conversión el estado verificado contra Mercado Pago (no el de la URL).
   const isApproved = (verified?.status || params.status || "").toLowerCase() === "approved";
+  const isVerifiedApproved = (verified?.status || "").toLowerCase() === "approved";
+
+  useEffect(() => {
+    if (loading || error || !isVerifiedApproved) return;
+    const transactionId = verified?.payment_id || params.payment_id || verified?.preference_id || params.preference_id;
+    if (!transactionId) return;
+    trackSampleRequestCompleted({
+      paymentMethod: "mp",
+      transactionId: String(transactionId),
+      value: verified?.transaction_amount,
+    });
+  }, [loading, error, isVerifiedApproved, verified, params.payment_id, params.preference_id]);
 
   return (
     <div className="rounded-2xl border border-[color:var(--gb-border-soft)] bg-white p-6">

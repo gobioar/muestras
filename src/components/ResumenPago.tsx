@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { getShippingFee } from "@/config/shipping";
 import { BANK_INFO } from "@/config/payments";
 import { SKUS } from "@/config/skus";
+import { trackSampleRequestCompleted } from "@/lib/analytics";
 import { MAX_SAMPLE_UNITS_PER_ITEM, MAX_SAMPLE_UNITS_TOTAL, validateSampleCart } from "@/lib/sample-cart";
 
 type Category = "Accesorios" | "Bandejas" | "Bowls" | "Cubiertos" | "Estuches" | "Platos" | "Vasos";
@@ -208,6 +209,12 @@ export const ResumenPago = () => {
         const data = await res.json().catch(() => ({}));
         throw new Error(data?.details || data?.error || "Error al enviar la solicitud.");
       }
+
+      trackSampleRequestCompleted({
+        paymentMethod: "transfer",
+        transactionId: payload.clientId || generateClientId(),
+        value: shippingFee,
+      });
 
       try {
         localStorage.removeItem("gobio.checkout");
